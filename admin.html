@@ -425,10 +425,11 @@
         const orderId = String(order.order_id || order.id || '');
         const status = STATUS_META[order.status] ? order.status : 'new';
         const meta = STATUS_META[status];
-        const names = [order.name_1, order.name_2, order.name_3].filter(Boolean).join(' / ');
-        const spheres = Array.isArray(order.selected_spheres)
+        const names = order.name || [order.name_1, order.name_2, order.name_3].filter(Boolean).join(' / ');
+        const spheres = order.spheres || (Array.isArray(order.selected_spheres)
           ? order.selected_spheres.join(', ')
-          : (order.selected_spheres || '');
+          : (order.selected_spheres || ''));
+        const messageText = order.message || order.free_request || '';
 
         const card = document.createElement('div');
         card.className = 'card';
@@ -440,8 +441,9 @@
           ${names ? `<div class="meta-row"><span class="meta-label">Клиент:</span> ${escapeHtml(names)}</div>` : ''}
           <div class="meta-row"><span class="meta-label">Контакт:</span> ${formatContact(order.contact)}</div>
           ${spheres ? `<div class="meta-row"><span class="meta-label">Сферы:</span> ${escapeHtml(spheres)}</div>` : ''}
+          ${order.tariff ? `<div class="meta-row"><span class="meta-label">Тариф:</span> ${escapeHtml(order.tariff)}</div>` : ''}
           <div class="meta-row"><span class="meta-label">Дата:</span> ${escapeHtml(formatDate(order.created_at))}</div>
-          ${order.free_request ? `<div class="request-text">${escapeHtml(order.free_request)}</div>` : ''}
+          ${messageText ? `<div class="request-text">${escapeHtml(messageText)}</div>` : ''}
           <div class="actions"></div>
         `;
 
