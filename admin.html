@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>B.Sol Planet — Админка заявок</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-hover: #1c222b;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --danger: #f85149;
+      --success: #3fb950;
+      --info: #58a6ff;
+      --warn: #d29922;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px 14px 32px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-refresh {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-refresh:active {
+      background: var(--surface-hover);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .order-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .badge-new { border-color: rgba(210, 153, 34, 0.5); color: #e3b341; }
+    .badge-in_progress { border-color: rgba(88, 166, 255, 0.5); color: #79c0ff; }
+    .badge-done { border-color: rgba(63, 185, 80, 0.5); color: #56d364; }
+    .badge-rejected { border-color: rgba(248, 81, 73, 0.5); color: #ffa198; }
+
+    .meta-row {
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .meta-label {
+      color: var(--muted);
+    }
+
+    .meta-row a {
+      color: var(--info);
+      text-decoration: none;
+    }
+
+    .meta-row a:hover {
+      text-decoration: underline;
+    }
+
+    .request-text {
+      margin-top: 8px;
+      padding: 9px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #c9d1d9;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-status {
+      flex: 1 1 auto;
+      min-width: 96px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-status:hover:not(:disabled) {
+      border-color: var(--gold);
+    }
+
+    .btn-status:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .state-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    .state-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .state-text {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .denied {
+      color: var(--danger);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="deniedView" class="state-box hidden">
+      <div class="state-title denied">Доступ запрещён</div>
+      <div class="state-text">Эта панель доступна только владельцу внутри Telegram.</div>
+    </div>
+
+    <div id="appView" class="hidden">
+      <div class="header">
+        <div>
+          <div class="title">Заявки B.Sol Planet</div>
+          <div class="subtitle" id="countLabel">Загрузка...</div>
+        </div>
+        <button type="button" class="btn-refresh" id="refreshBtn">Обновить</button>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button type="button" class="tab active" data-status="all">Все</button>
+        <button type="button" class="tab" data-status="new">🟡 Новые</button>
+        <button type="button" class="tab" data-status="in_progress">🔵 В работе</button>
+        <button type="button" class="tab" data-status="done">✅ Готово</button>
+        <button type="button" class="tab" data-status="rejected">❌ Отклонённые</button>
+      </div>
+
+      <div id="loadingBox" class="state-box">
+        <div class="state-text">Загрузка заявок...</div>
+      </div>
+
+      <div id="emptyBox" class="state-box hidden">
+        <div class="state-text">В этой категории заявок пока нет.</div>
+      </div>
+
+      <div id="ordersList" class="list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const API_BASE = 'https://bsol-planet.srkvbogdan1.workers.dev';
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const initData = tg && typeof tg.initData === 'string' ? tg.initData : '';
+
+    const STATUS_META = {
+      new: { label: '🟡 Новая', cls: 'badge-new' },
+      in_progress: { label: '🔵 В работе', cls: 'badge-in_progress' },
+      done: { label: '✅ Готово', cls: 'badge-done' },
+      rejected: { label: '❌ Отклонена', cls: 'badge-rejected' },
+    };
+
+    const STATUS_BUTTONS = [
+      { status: 'in_progress', label: '🔵 В работу' },
+      { status: 'done', label: '✅ Готово' },
+      { status: 'rejected', label: '❌ Отклонить' },
+    ];
+
+    let currentFilter = 'all';
+    let orders = [];
+    let toastTimer = null;
+
+    const deniedView = document.getElementById('deniedView');
+    const appView = document.getElementById('appView');
+    const loadingBox = document.getElementById('loadingBox');
+    const emptyBox = document.getElementById('emptyBox');
+    const ordersList = document.getElementById('ordersList');
+    const countLabel = document.getElementById('countLabel');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const toastEl = document.getElementById('toast');
+
+    function showDenied() {
+      appView.classList.add('hidden');
+      deniedView.classList.remove('hidden');
+    }
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatContact(contact) {
+      const raw = String(contact || '').trim();
+      if (!raw) return '—';
+      const atMatch = raw.match(/(?:^|\s)@([a-zA-Z0-9_]{3,32})\b/);
+      if (atMatch) {
+        return `<a href="https://t.me/${encodeURIComponent(atMatch[1])}" target="_blank" rel="noopener">${escapeHtml(raw)}</a>`;
+      }
+      const tmeMatch = raw.match(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([a-zA-Z0-9_]{3,32})/i);
+      if (tmeMatch) {
+        return `<a href="https://t.me/${encodeURIComponent(tmeMatch[1])}" target="_blank" rel="noopener">${escapeHtml(raw)}</a>`;
+      }
+      const digits = raw.replace(/[^\d+]/g, '');
+      if ((digits.match(/\d/g) || []).length >= 10) {
+        const href = digits.startsWith('+') ? `tel:${digits}` : `tel:+${digits}`;
+        return `<a href="${escapeHtml(href)}">${escapeHtml(raw)}</a>`;
+      }
+      return escapeHtml(raw);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      try {
+        return new Intl.DateTimeFormat('ru-RU', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(d);
+      } catch {
+        return d.toISOString().slice(0, 16).replace('T', ' ');
+      }
+    }
+
+    async function apiRequest(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+          ...(options.headers || {}),
+        },
+      });
+      if (res.status === 403) {
+        showDenied();
+        throw new Error('Forbidden');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    function renderOrders() {
+      loadingBox.classList.add('hidden');
+      ordersList.innerHTML = '';
+
+      if (!orders.length) {
+        emptyBox.classList.remove('hidden');
+        countLabel.textContent = '0 заявок';
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      countLabel.textContent = `Показано: ${orders.length}`;
+
+      for (const order of orders) {
+        const orderId = String(order.order_id || order.id || '');
+        const status = STATUS_META[order.status] ? order.status : 'new';
+        const meta = STATUS_META[status];
+        const names = [order.name_1, order.name_2, order.name_3].filter(Boolean).join(' / ');
+        const spheres = Array.isArray(order.selected_spheres)
+          ? order.selected_spheres.join(', ')
+          : (order.selected_spheres || '');
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="order-id">#${escapeHtml(orderId)}</span>
+            <span class="badge ${meta.cls}">${meta.label}</span>
+          </div>
+          ${names ? `<div class="meta-row"><span class="meta-label">Клиент:</span> ${escapeHtml(names)}</div>` : ''}
+          <div class="meta-row"><span class="meta-label">Контакт:</span> ${formatContact(order.contact)}</div>
+          ${spheres ? `<div class="meta-row"><span class="meta-label">Сферы:</span> ${escapeHtml(spheres)}</div>` : ''}
+          <div class="meta-row"><span class="meta-label">Дата:</span> ${escapeHtml(formatDate(order.created_at))}</div>
+          ${order.free_request ? `<div class="request-text">${escapeHtml(order.free_request)}</div>` : ''}
+          <div class="actions"></div>
+        `;
+
+        const actionsEl = card.querySelector('.actions');
+        for (const btnDef of STATUS_BUTTONS) {
+          if (btnDef.status === status) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-status';
+          btn.textContent = btnDef.label;
+          btn.addEventListener('click', () => updateStatus(orderId, btnDef.status, btn));
+          actionsEl.appendChild(btn);
+        }
+
+        ordersList.appendChild(card);
+      }
+    }
+
+    async function loadOrders() {
+      loadingBox.classList.remove('hidden');
+      emptyBox.classList.add('hidden');
+      ordersList.innerHTML = '';
+
+      const qs = currentFilter && currentFilter !== 'all'
+        ? `?status=${encodeURIComponent(currentFilter)}`
+        : '';
+
+      try {
+        const data = await apiRequest(`/api/admin/orders${qs}`);
+        orders = Array.isArray(data.orders) ? data.orders : [];
+        renderOrders();
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        loadingBox.classList.add('hidden');
+        countLabel.textContent = 'Ошибка загрузки';
+        showToast(err.message || 'Не удалось загрузить заявки');
+      }
+    }
+
+    async function updateStatus(orderId, newStatus, btn) {
+      btn.disabled = true;
+      try {
+        await apiRequest('/api/admin/orders/status', {
+          method: 'POST',
+          body: JSON.stringify({ order_id: orderId, status: newStatus }),
+        });
+        const idx = orders.findIndex((o) => String(o.order_id || o.id || '') === orderId);
+        if (idx >= 0) {
+          orders[idx].status = newStatus;
+          if (currentFilter !== 'all' && currentFilter !== newStatus) {
+            orders.splice(idx, 1);
+          }
+        }
+        renderOrders();
+        showToast('Статус обновлён');
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        btn.disabled = false;
+        showToast(err.message || 'Ошибка обновления статуса');
+      }
+    }
+
+    document.getElementById('tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.tab');
+      if (!tab) return;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentFilter = tab.dataset.status || 'all';
+      loadOrders();
+    });
+
+    refreshBtn.addEventListener('click', loadOrders);
+
+    if (!initData) {
+      showDenied();
+    } else {
+      appView.classList.remove('hidden');
+      loadOrders();
+    }
+  </script>
+</body>
+</html>
