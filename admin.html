@@ -368,6 +368,99 @@
       display: none !important;
     }
 
+    .section-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .switch-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .switch-btn:hover {
+      color: var(--text);
+    }
+
+    .switch-btn.active {
+      background: var(--surface-nested);
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input {
+      flex: 1 1 200px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 1px;
+    }
+
+    .create-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 14px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1fr 90px 90px;
+      gap: 8px;
+    }
+
+    .create-form .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .code-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 480px) {
+      .create-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .create-form input[name="label"] {
+        grid-column: 1 / -1;
+      }
+    }
+
     @media (max-width: 420px) {
       .header {
         align-items: flex-start;
@@ -390,46 +483,96 @@
         <div>
           <div class="brand-row">
             <span class="planet-mark" aria-hidden="true"></span>
-            <h1 class="title">Заявки B.Sol Planet</h1>
+            <h1 class="title">B.Sol Planet</h1>
           </div>
           <div class="subtitle" id="countLabel">Загрузка...</div>
         </div>
         <button type="button" class="btn-refresh" id="refreshBtn">Обновить</button>
       </header>
 
-      <nav class="tabs" id="tabs" aria-label="Фильтр заявок по статусу">
-        <button type="button" class="tab active" data-status="all">Все</button>
-        <button type="button" class="tab" data-status="new"><span class="dot dot-new" aria-hidden="true"></span>Новые</button>
-        <button type="button" class="tab" data-status="in_progress"><span class="dot dot-in_progress" aria-hidden="true"></span>В работе</button>
-        <button type="button" class="tab" data-status="done"><span class="dot dot-done" aria-hidden="true"></span>Готово</button>
-        <button type="button" class="tab" data-status="rejected"><span class="dot dot-rejected" aria-hidden="true"></span>Отклонённые</button>
-      </nav>
+      <div class="section-switch" role="tablist" aria-label="Разделы админки">
+        <button type="button" class="switch-btn active" id="navOrdersBtn" role="tab" aria-selected="true">Заявки</button>
+        <button type="button" class="switch-btn" id="navAccessBtn" role="tab" aria-selected="false">Доступы</button>
+      </div>
 
-      <div id="loadingBox" class="list" aria-busy="true" aria-label="Загрузка заявок">
-        <div class="skeleton-card">
-          <div class="skeleton-line short"></div>
-          <div class="skeleton-line med"></div>
-          <div class="skeleton-line long"></div>
+      <section id="ordersSection">
+        <nav class="tabs" id="tabs" aria-label="Фильтр заявок по статусу">
+          <button type="button" class="tab active" data-status="all">Все</button>
+          <button type="button" class="tab" data-status="new"><span class="dot dot-new" aria-hidden="true"></span>Новые</button>
+          <button type="button" class="tab" data-status="in_progress"><span class="dot dot-in_progress" aria-hidden="true"></span>В работе</button>
+          <button type="button" class="tab" data-status="done"><span class="dot dot-done" aria-hidden="true"></span>Готово</button>
+          <button type="button" class="tab" data-status="rejected"><span class="dot dot-rejected" aria-hidden="true"></span>Отклонённые</button>
+        </nav>
+
+        <div id="loadingBox" class="list" aria-busy="true" aria-label="Загрузка заявок">
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line med"></div>
+            <div class="skeleton-line long"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line med"></div>
+            <div class="skeleton-line long"></div>
+          </div>
         </div>
-        <div class="skeleton-card">
-          <div class="skeleton-line short"></div>
-          <div class="skeleton-line med"></div>
-          <div class="skeleton-line long"></div>
+
+        <div id="errorBox" class="state-box hidden" role="alert">
+          <div class="state-title denied">Не удалось загрузить заявки</div>
+          <div class="state-text" id="errorText">Проверьте соединение и повторите попытку.</div>
+          <button type="button" class="btn-primary" id="retryBtn">Повторить</button>
         </div>
-      </div>
 
-      <div id="errorBox" class="state-box hidden" role="alert">
-        <div class="state-title denied">Не удалось загрузить заявки</div>
-        <div class="state-text" id="errorText">Проверьте соединение и повторите попытку.</div>
-        <button type="button" class="btn-primary" id="retryBtn">Повторить</button>
-      </div>
+        <div id="emptyBox" class="state-box hidden">
+          <div class="state-title">Заявок пока нет</div>
+          <div class="state-text">В выбранном статусе записи отсутствуют.</div>
+        </div>
 
-      <div id="emptyBox" class="state-box hidden">
-        <div class="state-title">Заявок пока нет</div>
-        <div class="state-text">В выбранном статусе записи отсутствуют.</div>
-      </div>
+        <div id="ordersList" class="list"></div>
+      </section>
 
-      <div id="ordersList" class="list"></div>
+      <section id="accessSection" class="hidden">
+        <div class="toolbar">
+          <input type="search" class="input" id="accessSearch" placeholder="Поиск по коду или клиенту" aria-label="Поиск по коду или клиенту">
+          <button type="button" class="btn-primary" id="toggleCreateBtn">Создать доступ</button>
+        </div>
+
+        <form class="create-form hidden" id="createAccessForm">
+          <input type="text" class="input" name="label" id="newAccessLabel" placeholder="Имя или @username клиента" required aria-label="Клиент">
+          <input type="number" class="input" name="days" id="newAccessDays" value="30" min="1" max="3650" required aria-label="Дней">
+          <input type="number" class="input" name="max_devices" id="newAccessDevices" value="2" min="1" max="20" required aria-label="Устройств">
+          <div class="form-actions">
+            <button type="button" class="btn-refresh" id="cancelCreateBtn">Отмена</button>
+            <button type="submit" class="btn-primary" id="submitCreateBtn">Создать</button>
+          </div>
+        </form>
+
+        <div id="accessLoadingBox" class="list hidden" aria-busy="true" aria-label="Загрузка доступов">
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line med"></div>
+            <div class="skeleton-line long"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line med"></div>
+            <div class="skeleton-line long"></div>
+          </div>
+        </div>
+
+        <div id="accessErrorBox" class="state-box hidden" role="alert">
+          <div class="state-title denied">Не удалось загрузить доступы</div>
+          <div class="state-text" id="accessErrorText">Проверьте соединение и повторите попытку.</div>
+          <button type="button" class="btn-primary" id="accessRetryBtn">Повторить</button>
+        </div>
+
+        <div id="accessEmptyBox" class="state-box hidden">
+          <div class="state-title">Доступов пока нет</div>
+          <div class="state-text">Нажмите «Создать доступ», чтобы выпустить новый код.</div>
+        </div>
+
+        <div id="accessList" class="list"></div>
+      </section>
     </div>
   </div>
 
@@ -660,8 +803,217 @@
       loadOrders();
     });
 
-    refreshBtn.addEventListener('click', loadOrders);
+    refreshBtn.addEventListener('click', () => {
+      if (currentSection === 'access') loadAccessCodes();
+      else loadOrders();
+    });
     retryBtn.addEventListener('click', loadOrders);
+
+    let currentSection = 'orders';
+    let accessCodes = [];
+
+    const navOrdersBtn = document.getElementById('navOrdersBtn');
+    const navAccessBtn = document.getElementById('navAccessBtn');
+    const ordersSection = document.getElementById('ordersSection');
+    const accessSection = document.getElementById('accessSection');
+    const accessSearch = document.getElementById('accessSearch');
+    const toggleCreateBtn = document.getElementById('toggleCreateBtn');
+    const createAccessForm = document.getElementById('createAccessForm');
+    const cancelCreateBtn = document.getElementById('cancelCreateBtn');
+    const submitCreateBtn = document.getElementById('submitCreateBtn');
+    const accessLoadingBox = document.getElementById('accessLoadingBox');
+    const accessErrorBox = document.getElementById('accessErrorBox');
+    const accessErrorText = document.getElementById('accessErrorText');
+    const accessRetryBtn = document.getElementById('accessRetryBtn');
+    const accessEmptyBox = document.getElementById('accessEmptyBox');
+    const accessList = document.getElementById('accessList');
+
+    function switchSection(section) {
+      currentSection = section;
+      const isAccess = section === 'access';
+      navOrdersBtn.classList.toggle('active', !isAccess);
+      navOrdersBtn.setAttribute('aria-selected', String(!isAccess));
+      navAccessBtn.classList.toggle('active', isAccess);
+      navAccessBtn.setAttribute('aria-selected', String(isAccess));
+      ordersSection.classList.toggle('hidden', isAccess);
+      accessSection.classList.toggle('hidden', !isAccess);
+      if (isAccess) {
+        if (accessCodes.length === 0) loadAccessCodes();
+        else renderAccessCodes();
+      } else {
+        renderOrders();
+      }
+    }
+
+    function formatHours(row) {
+      const h = Number(row.duration_hours) || 0;
+      const d = Math.round(h / 24);
+      if (row.expires_at) {
+        return `${d} дн. (до ${formatDate(row.expires_at)})`;
+      }
+      return `${d} дн. (${h} ч.)`;
+    }
+
+    function renderAccessCodes() {
+      accessLoadingBox.classList.add('hidden');
+      accessErrorBox.classList.add('hidden');
+      accessList.innerHTML = '';
+
+      const q = (accessSearch.value || '').trim().toLowerCase();
+      const filtered = q
+        ? accessCodes.filter((r) =>
+            String(r.code || '').toLowerCase().includes(q) ||
+            String(r.label || '').toLowerCase().includes(q)
+          )
+        : accessCodes;
+
+      if (!filtered.length) {
+        accessEmptyBox.classList.remove('hidden');
+        countLabel.textContent = '0 кодов';
+        return;
+      }
+
+      accessEmptyBox.classList.add('hidden');
+      countLabel.textContent = `Кодов: ${filtered.length}`;
+
+      for (const row of filtered) {
+        const used = Array.isArray(row.device_ids) ? row.device_ids.length : 0;
+        const maxDev = row.max_devices ?? 2;
+        const hasActiveCol = 'is_active' in row;
+        const isActive = hasActiveCol ? Boolean(row.is_active) : true;
+        const badgeCls = isActive ? 'badge-done' : 'badge-rejected';
+        const badgeDot = isActive ? 'dot-done' : 'dot-rejected';
+        const badgeLabel = hasActiveCol ? (isActive ? 'Активен' : 'Заблокирован') : 'Активен';
+
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="code-value">${escapeHtml(row.code || '—')}</span>
+            <span class="badge ${badgeCls}"><span class="dot ${badgeDot}" aria-hidden="true"></span>${badgeLabel}</span>
+          </div>
+          <div class="meta-row"><span class="meta-label">Клиент:</span> ${escapeHtml(row.label || '—')}</div>
+          <div class="meta-row"><span class="meta-label">Срок:</span> ${escapeHtml(formatHours(row))}</div>
+          <div class="meta-row"><span class="meta-label">Устройства:</span> ${used} / ${escapeHtml(maxDev)}</div>
+          <div class="actions"></div>
+        `;
+
+        const actionsEl = card.querySelector('.actions');
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-status';
+        copyBtn.textContent = 'Копировать';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(String(row.code || ''));
+            showToast('Код скопирован');
+          } catch {
+            showToast(String(row.code || ''));
+          }
+        });
+        actionsEl.appendChild(copyBtn);
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn-status';
+        resetBtn.textContent = 'Сбросить устройства';
+        resetBtn.addEventListener('click', () => runAccessAction(row, 'reset_devices', resetBtn));
+        actionsEl.appendChild(resetBtn);
+
+        const extendBtn = document.createElement('button');
+        extendBtn.type = 'button';
+        extendBtn.className = 'btn-status';
+        extendBtn.textContent = 'Продлить +30 дн.';
+        extendBtn.addEventListener('click', () => runAccessAction(row, 'extend_30d', extendBtn));
+        actionsEl.appendChild(extendBtn);
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'btn-status';
+        toggleBtn.textContent = isActive ? 'Блокировать' : 'Разблокировать';
+        toggleBtn.addEventListener('click', () => runAccessAction(row, 'toggle_active', toggleBtn));
+        actionsEl.appendChild(toggleBtn);
+
+        accessList.appendChild(card);
+      }
+    }
+
+    async function loadAccessCodes() {
+      accessLoadingBox.classList.remove('hidden');
+      accessErrorBox.classList.add('hidden');
+      accessEmptyBox.classList.add('hidden');
+      accessList.innerHTML = '';
+
+      try {
+        const data = await apiRequest('/api/admin/access');
+        accessCodes = Array.isArray(data.access_codes) ? data.access_codes : [];
+        renderAccessCodes();
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        accessLoadingBox.classList.add('hidden');
+        countLabel.textContent = 'Ошибка загрузки';
+        accessErrorText.textContent = err.message || 'Проверьте соединение и повторите попытку.';
+        accessErrorBox.classList.remove('hidden');
+      }
+    }
+
+    async function runAccessAction(row, action, btn) {
+      btn.disabled = true;
+      try {
+        const data = await apiRequest('/api/admin/access/action', {
+          method: 'POST',
+          body: JSON.stringify({ id: row.id, code: row.code, action }),
+        });
+        if (data.access_code) {
+          const idx = accessCodes.findIndex((r) => String(r.id) === String(row.id));
+          if (idx >= 0) accessCodes[idx] = data.access_code;
+        }
+        renderAccessCodes();
+        showToast('Готово');
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        btn.disabled = false;
+        showToast(err.message || 'Ошибка действия');
+      }
+    }
+
+    navOrdersBtn.addEventListener('click', () => switchSection('orders'));
+    navAccessBtn.addEventListener('click', () => switchSection('access'));
+    accessSearch.addEventListener('input', renderAccessCodes);
+    accessRetryBtn.addEventListener('click', loadAccessCodes);
+    toggleCreateBtn.addEventListener('click', () => {
+      createAccessForm.classList.toggle('hidden');
+    });
+    cancelCreateBtn.addEventListener('click', () => {
+      createAccessForm.classList.add('hidden');
+      createAccessForm.reset();
+    });
+    createAccessForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitCreateBtn.disabled = true;
+      try {
+        const label = document.getElementById('newAccessLabel').value.trim();
+        const days = parseInt(document.getElementById('newAccessDays').value, 10) || 30;
+        const max_devices = parseInt(document.getElementById('newAccessDevices').value, 10) || 2;
+        const data = await apiRequest('/api/admin/access/create', {
+          method: 'POST',
+          body: JSON.stringify({ label, days, max_devices }),
+        });
+        if (data.access_code) {
+          accessCodes.unshift(data.access_code);
+        }
+        createAccessForm.reset();
+        createAccessForm.classList.add('hidden');
+        renderAccessCodes();
+        showToast('Доступ создан');
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        showToast(err.message || 'Ошибка создания');
+      } finally {
+        submitCreateBtn.disabled = false;
+      }
+    });
 
     if (!initData) {
       showDenied();
