@@ -281,6 +281,16 @@
       cursor: not-allowed;
     }
 
+    .btn-danger {
+      border-color: rgba(248, 81, 73, 0.5);
+      color: var(--status-rejected);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--status-rejected);
+      background: rgba(248, 81, 73, 0.1);
+    }
+
     .btn-primary {
       background: var(--gold-grad);
       color: #0d1117;
@@ -622,6 +632,18 @@
       deniedView.classList.remove('hidden');
     }
 
+    function confirmAction(message) {
+      return new Promise((resolve) => {
+        if (tg && typeof tg.showConfirm === 'function') {
+          try {
+            tg.showConfirm(message, (ok) => resolve(Boolean(ok)));
+            return;
+          } catch {}
+        }
+        resolve(window.confirm(message));
+      });
+    }
+
     function showToast(text) {
       toastEl.textContent = text;
       toastEl.classList.remove('hidden');
@@ -744,6 +766,13 @@
           actionsEl.appendChild(btn);
         }
 
+        const delOrderBtn = document.createElement('button');
+        delOrderBtn.type = 'button';
+        delOrderBtn.className = 'btn-status btn-danger';
+        delOrderBtn.textContent = 'Удалить';
+        delOrderBtn.addEventListener('click', () => deleteOrder(orderId, delOrderBtn));
+        actionsEl.appendChild(delOrderBtn);
+
         ordersList.appendChild(card);
       }
     }
@@ -791,6 +820,25 @@
         if (err.message === 'Forbidden') return;
         btn.disabled = false;
         showToast(err.message || 'Ошибка обновления статуса');
+      }
+    }
+
+    async function deleteOrder(orderId, btn) {
+      const ok = await confirmAction(`Удалить заявку #${orderId}? Это действие нельзя отменить.`);
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await apiRequest('/api/admin/orders/delete', {
+          method: 'POST',
+          body: JSON.stringify({ order_id: orderId }),
+        });
+        orders = orders.filter((o) => String(o.order_id || o.id || '') !== orderId);
+        renderOrders();
+        showToast('Заявка удалена');
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        btn.disabled = false;
+        showToast(err.message || 'Ошибка удаления заявки');
       }
     }
 
@@ -935,6 +983,13 @@
         toggleBtn.addEventListener('click', () => runAccessAction(row, 'toggle_active', toggleBtn));
         actionsEl.appendChild(toggleBtn);
 
+        const delAccessBtn = document.createElement('button');
+        delAccessBtn.type = 'button';
+        delAccessBtn.className = 'btn-status btn-danger';
+        delAccessBtn.textContent = 'Удалить';
+        delAccessBtn.addEventListener('click', () => deleteAccessCode(row, delAccessBtn));
+        actionsEl.appendChild(delAccessBtn);
+
         accessList.appendChild(card);
       }
     }
@@ -975,6 +1030,26 @@
         if (err.message === 'Forbidden') return;
         btn.disabled = false;
         showToast(err.message || 'Ошибка действия');
+      }
+    }
+
+    async function deleteAccessCode(row, btn) {
+      const label = row.code || row.id;
+      const ok = await confirmAction(`Удалить код доступа ${label}? Это действие нельзя отменить.`);
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await apiRequest('/api/admin/access/action', {
+          method: 'POST',
+          body: JSON.stringify({ id: row.id, code: row.code, action: 'delete' }),
+        });
+        accessCodes = accessCodes.filter((r) => String(r.id) !== String(row.id));
+        renderAccessCodes();
+        showToast('Код удалён');
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        btn.disabled = false;
+        showToast(err.message || 'Ошибка удаления кода');
       }
     }
 
