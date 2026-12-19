@@ -4,21 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>B.Sol Planet — Админка заявок</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #0d1117;
       --surface: #161b22;
-      --surface-hover: #1c222b;
+      --surface-nested: #1c2128;
       --border: #30363d;
-      --text: #f0f6fc;
-      --muted: #8b949e;
-      --gold: #d4af37;
-      --gold-soft: rgba(212, 175, 55, 0.14);
-      --danger: #f85149;
-      --success: #3fb950;
-      --info: #58a6ff;
-      --warn: #d29922;
+      --border-gold: rgba(191, 149, 63, 0.22);
+      --text: #e6edf3;
+      --text-muted: #9da7b3;
+      --gold: #BF953F;
+      --gold-dark: #AA771C;
+      --gold-grad: linear-gradient(135deg, #BF953F, #AA771C);
+      --status-new: #d29922;
+      --status-in_progress: #58a6ff;
+      --status-done: #3fb950;
+      --status-rejected: #f85149;
+      --radius-control: 8px;
+      --radius-card: 14px;
+      --radius-pill: 999px;
     }
 
     * {
@@ -28,18 +36,26 @@
     }
 
     body {
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 110% -10%, transparent 56%, var(--border-gold) 56.15%, transparent 56.3%);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       min-height: 100vh;
-      padding: 16px 14px 32px;
+      padding: 18px 14px 36px;
       -webkit-font-smoothing: antialiased;
     }
 
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
     .container {
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
     }
 
@@ -48,67 +64,105 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .planet-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: var(--gold-grad);
+      flex-shrink: 0;
     }
 
     .title {
       font-size: 18px;
       font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--text);
-      letter-spacing: 0.2px;
     }
 
     .subtitle {
       font-size: 12px;
-      color: var(--muted);
+      color: var(--text-muted);
+      margin-top: 2px;
     }
 
     .btn-refresh {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
+      border-radius: var(--radius-control);
+      padding: 9px 14px;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-refresh:hover {
+      background: var(--surface-nested);
+      border-color: var(--gold);
     }
 
     .btn-refresh:active {
-      background: var(--surface-hover);
+      background: var(--surface-nested);
     }
 
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-    }
-
-    .tabs::-webkit-scrollbar {
-      display: none;
+      margin-bottom: 16px;
     }
 
     .tab {
-      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       background: var(--surface);
-      color: var(--muted);
+      color: var(--text-muted);
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       padding: 7px 13px;
-      font-size: 13px;
+      font-family: inherit;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab:hover {
+      background: var(--surface-nested);
+      color: var(--text);
     }
 
     .tab.active {
-      background: var(--gold-soft);
+      background: var(--surface-nested);
       border-color: var(--gold);
-      color: var(--gold);
+      color: var(--text);
     }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .dot-new { background: var(--status-new); }
+    .dot-in_progress { background: var(--status-in_progress); }
+    .dot-done { background: var(--status-done); }
+    .dot-rejected { background: var(--status-rejected); }
 
     .list {
       display: flex;
@@ -119,8 +173,8 @@
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+      border-radius: var(--radius-card);
+      padding: 16px;
     }
 
     .card-top {
@@ -128,45 +182,52 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
     .order-id {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
       font-weight: 700;
       color: var(--gold);
+      letter-spacing: 0.02em;
     }
 
     .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 12px;
       font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-nested);
+      color: var(--text);
     }
 
-    .badge-new { border-color: rgba(210, 153, 34, 0.5); color: #e3b341; }
-    .badge-in_progress { border-color: rgba(88, 166, 255, 0.5); color: #79c0ff; }
-    .badge-done { border-color: rgba(63, 185, 80, 0.5); color: #56d364; }
-    .badge-rejected { border-color: rgba(248, 81, 73, 0.5); color: #ffa198; }
+    .badge-new { border-color: rgba(210, 153, 34, 0.55); color: var(--status-new); }
+    .badge-in_progress { border-color: rgba(88, 166, 255, 0.55); color: var(--status-in_progress); }
+    .badge-done { border-color: rgba(63, 185, 80, 0.55); color: var(--status-done); }
+    .badge-rejected { border-color: rgba(248, 81, 73, 0.55); color: var(--status-rejected); }
 
     .meta-row {
       font-size: 13px;
       color: var(--text);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
       word-break: break-word;
+      max-width: 65ch;
     }
 
     .meta-label {
-      color: var(--muted);
+      color: var(--text-muted);
+      font-weight: 500;
     }
 
     .meta-row a {
-      color: var(--info);
+      color: var(--status-in_progress);
       text-decoration: none;
+      font-weight: 500;
     }
 
     .meta-row a:hover {
@@ -174,13 +235,13 @@
     }
 
     .request-text {
-      margin-top: 8px;
-      padding: 9px 10px;
-      background: var(--bg);
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--surface-nested);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       font-size: 12.5px;
-      color: #c9d1d9;
+      color: var(--text);
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -189,20 +250,26 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
 
     .btn-status {
       flex: 1 1 auto;
-      min-width: 96px;
-      background: var(--bg);
+      min-width: 104px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--surface-nested);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: var(--radius-control);
+      padding: 9px 12px;
+      font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
     .btn-status:hover:not(:disabled) {
@@ -214,28 +281,71 @@
       cursor: not-allowed;
     }
 
+    .btn-primary {
+      background: var(--gold-grad);
+      color: #0d1117;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .skeleton-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      border-radius: var(--radius-control);
+      background: linear-gradient(90deg, var(--surface-nested) 25%, #242b35 50%, var(--surface-nested) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+      margin-bottom: 10px;
+    }
+
+    .skeleton-line.short { width: 38%; }
+    .skeleton-line.med { width: 65%; }
+    .skeleton-line.long { width: 92%; margin-bottom: 0; }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
     .state-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 36px 20px;
+      border-radius: var(--radius-card);
+      padding: 32px 20px;
       text-align: center;
-      margin-top: 24px;
+      margin-top: 12px;
     }
 
     .state-title {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
+      letter-spacing: -0.02em;
       margin-bottom: 8px;
     }
 
     .state-text {
       font-size: 13px;
-      color: var(--muted);
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .state-text:last-child {
+      margin-bottom: 0;
     }
 
     .denied {
-      color: var(--danger);
+      color: var(--status-rejected);
     }
 
     .toast {
@@ -243,12 +353,13 @@
       left: 50%;
       bottom: 20px;
       transform: translateX(-50%);
-      background: #21262d;
+      background: var(--surface-nested);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 14px;
+      border-radius: var(--radius-control);
+      padding: 10px 16px;
       font-size: 13px;
+      font-weight: 500;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       z-index: 100;
     }
@@ -256,45 +367,73 @@
     .hidden {
       display: none !important;
     }
+
+    @media (max-width: 420px) {
+      .header {
+        align-items: flex-start;
+      }
+      .title {
+        font-size: 16px;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <div id="deniedView" class="state-box hidden">
+    <div id="deniedView" class="state-box hidden" role="alert">
       <div class="state-title denied">Доступ запрещён</div>
       <div class="state-text">Эта панель доступна только владельцу внутри Telegram.</div>
     </div>
 
     <div id="appView" class="hidden">
-      <div class="header">
+      <header class="header">
         <div>
-          <div class="title">Заявки B.Sol Planet</div>
+          <div class="brand-row">
+            <span class="planet-mark" aria-hidden="true"></span>
+            <h1 class="title">Заявки B.Sol Planet</h1>
+          </div>
           <div class="subtitle" id="countLabel">Загрузка...</div>
         </div>
         <button type="button" class="btn-refresh" id="refreshBtn">Обновить</button>
-      </div>
+      </header>
 
-      <div class="tabs" id="tabs">
+      <nav class="tabs" id="tabs" aria-label="Фильтр заявок по статусу">
         <button type="button" class="tab active" data-status="all">Все</button>
-        <button type="button" class="tab" data-status="new">🟡 Новые</button>
-        <button type="button" class="tab" data-status="in_progress">🔵 В работе</button>
-        <button type="button" class="tab" data-status="done">✅ Готово</button>
-        <button type="button" class="tab" data-status="rejected">❌ Отклонённые</button>
+        <button type="button" class="tab" data-status="new"><span class="dot dot-new" aria-hidden="true"></span>Новые</button>
+        <button type="button" class="tab" data-status="in_progress"><span class="dot dot-in_progress" aria-hidden="true"></span>В работе</button>
+        <button type="button" class="tab" data-status="done"><span class="dot dot-done" aria-hidden="true"></span>Готово</button>
+        <button type="button" class="tab" data-status="rejected"><span class="dot dot-rejected" aria-hidden="true"></span>Отклонённые</button>
+      </nav>
+
+      <div id="loadingBox" class="list" aria-busy="true" aria-label="Загрузка заявок">
+        <div class="skeleton-card">
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line med"></div>
+          <div class="skeleton-line long"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line med"></div>
+          <div class="skeleton-line long"></div>
+        </div>
       </div>
 
-      <div id="loadingBox" class="state-box">
-        <div class="state-text">Загрузка заявок...</div>
+      <div id="errorBox" class="state-box hidden" role="alert">
+        <div class="state-title denied">Не удалось загрузить заявки</div>
+        <div class="state-text" id="errorText">Проверьте соединение и повторите попытку.</div>
+        <button type="button" class="btn-primary" id="retryBtn">Повторить</button>
       </div>
 
       <div id="emptyBox" class="state-box hidden">
-        <div class="state-text">В этой категории заявок пока нет.</div>
+        <div class="state-title">Заявок пока нет</div>
+        <div class="state-text">В выбранном статусе записи отсутствуют.</div>
       </div>
 
       <div id="ordersList" class="list"></div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script>
     const API_BASE = 'https://bsol-planet.srkvbogdan1.workers.dev';
@@ -307,16 +446,16 @@
     const initData = tg && typeof tg.initData === 'string' ? tg.initData : '';
 
     const STATUS_META = {
-      new: { label: '🟡 Новая', cls: 'badge-new' },
-      in_progress: { label: '🔵 В работе', cls: 'badge-in_progress' },
-      done: { label: '✅ Готово', cls: 'badge-done' },
-      rejected: { label: '❌ Отклонена', cls: 'badge-rejected' },
+      new: { label: 'Новая', cls: 'badge-new', dot: 'dot-new' },
+      in_progress: { label: 'В работе', cls: 'badge-in_progress', dot: 'dot-in_progress' },
+      done: { label: 'Готово', cls: 'badge-done', dot: 'dot-done' },
+      rejected: { label: 'Отклонена', cls: 'badge-rejected', dot: 'dot-rejected' },
     };
 
     const STATUS_BUTTONS = [
-      { status: 'in_progress', label: '🔵 В работу' },
-      { status: 'done', label: '✅ Готово' },
-      { status: 'rejected', label: '❌ Отклонить' },
+      { status: 'in_progress', label: 'Взять в работу', dot: 'dot-in_progress' },
+      { status: 'done', label: 'Завершить', dot: 'dot-done' },
+      { status: 'rejected', label: 'Отклонить', dot: 'dot-rejected' },
     ];
 
     let currentFilter = 'all';
@@ -326,6 +465,9 @@
     const deniedView = document.getElementById('deniedView');
     const appView = document.getElementById('appView');
     const loadingBox = document.getElementById('loadingBox');
+    const errorBox = document.getElementById('errorBox');
+    const errorText = document.getElementById('errorText');
+    const retryBtn = document.getElementById('retryBtn');
     const emptyBox = document.getElementById('emptyBox');
     const ordersList = document.getElementById('ordersList');
     const countLabel = document.getElementById('countLabel');
@@ -410,6 +552,7 @@
 
     function renderOrders() {
       loadingBox.classList.add('hidden');
+      errorBox.classList.add('hidden');
       ordersList.innerHTML = '';
 
       if (!orders.length) {
@@ -431,12 +574,12 @@
           : (order.selected_spheres || ''));
         const messageText = order.message || order.free_request || '';
 
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'card';
         card.innerHTML = `
           <div class="card-top">
             <span class="order-id">#${escapeHtml(orderId)}</span>
-            <span class="badge ${meta.cls}">${meta.label}</span>
+            <span class="badge ${meta.cls}"><span class="dot ${meta.dot}" aria-hidden="true"></span>${meta.label}</span>
           </div>
           ${names ? `<div class="meta-row"><span class="meta-label">Клиент:</span> ${escapeHtml(names)}</div>` : ''}
           <div class="meta-row"><span class="meta-label">Контакт:</span> ${formatContact(order.contact)}</div>
@@ -453,7 +596,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn-status';
-          btn.textContent = btnDef.label;
+          btn.innerHTML = `<span class="dot ${btnDef.dot}" aria-hidden="true"></span>${btnDef.label}`;
           btn.addEventListener('click', () => updateStatus(orderId, btnDef.status, btn));
           actionsEl.appendChild(btn);
         }
@@ -464,6 +607,7 @@
 
     async function loadOrders() {
       loadingBox.classList.remove('hidden');
+      errorBox.classList.add('hidden');
       emptyBox.classList.add('hidden');
       ordersList.innerHTML = '';
 
@@ -479,7 +623,8 @@
         if (err.message === 'Forbidden') return;
         loadingBox.classList.add('hidden');
         countLabel.textContent = 'Ошибка загрузки';
-        showToast(err.message || 'Не удалось загрузить заявки');
+        errorText.textContent = err.message || 'Проверьте соединение и повторите попытку.';
+        errorBox.classList.remove('hidden');
       }
     }
 
@@ -516,6 +661,7 @@
     });
 
     refreshBtn.addEventListener('click', loadOrders);
+    retryBtn.addEventListener('click', loadOrders);
 
     if (!initData) {
       showDenied();
