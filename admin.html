@@ -462,6 +462,61 @@
       letter-spacing: 0.03em;
     }
 
+    .devices-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-nested);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 2px;
+    }
+
+    .stepper-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--gold);
+    }
+
+    .stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      min-width: 26px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
     @media (max-width: 480px) {
       .create-form {
         grid-template-columns: 1fr 1fr;
@@ -926,7 +981,7 @@
 
       for (const row of filtered) {
         const used = Array.isArray(row.device_ids) ? row.device_ids.length : 0;
-        const maxDev = row.max_devices ?? 2;
+        const maxDev = Math.max(1, Math.min(50, Number(row.max_devices ?? 2) || 2));
         const hasActiveCol = 'is_active' in row;
         const isActive = hasActiveCol ? Boolean(row.is_active) : true;
         const badgeCls = isActive ? 'badge-done' : 'badge-rejected';
@@ -942,9 +997,26 @@
           </div>
           <div class="meta-row"><span class="meta-label">Клиент:</span> ${escapeHtml(row.label || '—')}</div>
           <div class="meta-row"><span class="meta-label">Срок:</span> ${escapeHtml(formatHours(row))}</div>
-          <div class="meta-row"><span class="meta-label">Устройства:</span> ${used} / ${escapeHtml(maxDev)}</div>
+          <div class="meta-row devices-row">
+            <span><span class="meta-label">Устройства:</span> ${used} / ${escapeHtml(maxDev)}</span>
+            <div class="stepper" role="group" aria-label="Лимит устройств">
+              <button type="button" class="stepper-btn" data-step="-1" aria-label="Уменьшить лимит устройств" ${maxDev <= 1 ? 'disabled' : ''}>−</button>
+              <span class="stepper-val">${escapeHtml(maxDev)}</span>
+              <button type="button" class="stepper-btn" data-step="1" aria-label="Увеличить лимит устройств" ${maxDev >= 50 ? 'disabled' : ''}>+</button>
+            </div>
+          </div>
           <div class="actions"></div>
         `;
+
+        const stepperBtns = card.querySelectorAll('.stepper-btn');
+        stepperBtns.forEach((sBtn) => {
+          sBtn.addEventListener('click', () => {
+            const delta = Number(sBtn.dataset.step);
+            const nextVal = Math.max(1, Math.min(50, maxDev + delta));
+            if (nextVal === maxDev) return;
+            updateMaxDevices(row, nextVal, stepperBtns);
+          });
+        });
 
         const actionsEl = card.querySelector('.actions');
 
@@ -1030,6 +1102,31 @@
         if (err.message === 'Forbidden') return;
         btn.disabled = false;
         showToast(err.message || 'Ошибка действия');
+      }
+    }
+
+    async function updateMaxDevices(row, nextMax, stepperBtns) {
+      stepperBtns.forEach((b) => { b.disabled = true; });
+      try {
+        const data = await apiRequest('/api/admin/access/action', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: row.id,
+            code: row.code,
+            action: 'set_max_devices',
+            max_devices: nextMax,
+          }),
+        });
+        if (data.access_code) {
+          const idx = accessCodes.findIndex((r) => String(r.id) === String(row.id));
+          if (idx >= 0) accessCodes[idx] = data.access_code;
+        }
+        renderAccessCodes();
+        showToast(`Лимит устройств: ${nextMax}`);
+      } catch (err) {
+        if (err.message === 'Forbidden') return;
+        renderAccessCodes();
+        showToast(err.message || 'Ошибка изменения лимита');
       }
     }
 
