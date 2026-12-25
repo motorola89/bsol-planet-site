@@ -371,11 +371,12 @@
       display: flex;
       flex-direction: column;
       gap: 20px;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
     }
 
     body.immersive-view .studio-shell {
-      opacity: 0.03;
+      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       transform: translateY(12px);
     }
@@ -400,7 +401,7 @@
 
     @media (min-width: 768px) {
       .orbital-viewport-spacer {
-        min-height: 260px;
+        min-height: 185px;
       }
     }
 
@@ -1728,10 +1729,9 @@
 
         <div class="field-group">
           <label for="intentionDeclarationInput" class="field-label">Текст намерения (обязательное поле • проверка Этическим щитом)</label>
-          <input type="text" id="intentionDeclarationInput" required
-                 placeholder="Опишите созидательное состояние в позитиве (например: трезвость и ясный разум, лёгкость в спине)..."
-                 value="В центре моей груди разгорается мягкое, живое солнце. С каждым выдохом тёплая золотая волна разливается по всему телу, мне тепло, спокойно и безопасно."
-                 class="text-field">
+          <textarea id="intentionDeclarationInput" rows="2" required
+                    placeholder="Опишите созидательное состояние в позитиве (например: трезвость и ясный разум, лёгкость в спине)..."
+                    class="text-field" style="height:auto;min-height:68px;padding:12px 14px;line-height:1.45;resize:vertical;">В центре моей груди разгорается мягкое, живое солнце. С каждым выдохом тёплая золотая волна разливается по всему телу, мне тепло, спокойно и безопасно.</textarea>
         </div>
       </div>
 
@@ -3835,9 +3835,10 @@
 
           const effPasses = state.isPro ? state.densityPasses : Math.min(2, state.densityPasses);
           const totalLayers = Math.pow(streamCount, effPasses);
+          const supMap = { 1: '¹', 2: '²', 3: '³', 4: '⁴' };
           const passesChip = document.getElementById('passesMultiplierChip');
           if (passesChip) {
-            passesChip.textContent = streamCount + '^' + effPasses + ' = ' + totalLayers.toLocaleString('ru-RU') + ' слоёв';
+            passesChip.textContent = streamCount + (supMap[effPasses] || ('^' + effPasses)) + ' = ' + totalLayers.toLocaleString('ru-RU') + ' слоёв';
           }
           if (hudOrbitStreams) hudOrbitStreams.textContent = streamCount + ' пот. × ' + effPasses;
           if (hudOrbitSpeed) hudOrbitSpeed.textContent = isFibo ? 'Фибо 1–21×' : ('WSOLA ' + state.speed + '×');
